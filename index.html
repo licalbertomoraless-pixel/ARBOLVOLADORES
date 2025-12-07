@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARBOLVOLADOR - Chat Temporal</title>
+    <style>
+        /* --- ESTILOS CSS --- */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        /* Estilo para el Logo (simulación del dibujo a lápiz) */
+        .header-logo {
+            font-family: 'Courier New', monospace; /* Tipo de letra que simula un boceto */
+            font-size: 2.5em;
+            color: #333;
+            margin-bottom: 20px;
+            padding: 5px 10px;
+            border: 2px dashed #999; /* Borde discontinuo para simular el trazo a lápiz */
+            display: inline-block;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 600px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background-color: #5d9cec;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .timer {
+            font-size: 1.1em;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .chat-box {
+            height: 350px;
+            padding: 15px;
+            overflow-y: auto;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .message {
+            max-width: 80%;
+            padding: 8px 12px;
+            border-radius: 18px;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+
+        .user-message {
+            background-color: #dcf8c6; /* Verde claro para el mensaje propio */
+            align-self: flex-end;
+            text-align: right;
+        }
+
+        .other-message {
+            background-color: #f1f0f0; /* Gris claro para mensajes de otros */
+            align-self: flex-start;
+            text-align: left;
+        }
+        
+        .sender-id {
+            font-weight: bold;
+            font-size: 0.8em;
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        .chat-input {
+            display: flex;
+            padding: 15px;
+            border-top: 1px solid #eee;
+        }
+
+        .chat-input input[type="text"] {
+            flex-grow: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            margin-right: 10px;
+            font-size: 1em;
+        }
+
+        .chat-input button {
+            background-color: #5d9cec;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background-color 0.2s;
+        }
+
+        .chat-input button:hover {
+            background-color: #4a8ddc;
+        }
+        
+        /* --- ESTILOS CSS FIN --- */
+    </style>
+</head>
+<body>
+
+    <h1 class="header-logo">ARBOLVOLADOR</h1>
+
+    <div class="chat-container">
+        
+        <div class="chat-header">
+            <h2>Chat Temporal #<span id="user-number">...</span></h2>
+            <div class="timer">Tiempo restante: <span id="time-remaining">20:00</span></div>
+        </div>
+
+        <div class="chat-box" id="chat-box">
+            <div class="other-message">
+                <span class="sender-id">Sistema</span>
+                ¡Bienvenido! Este chat se autodestruirá en 20 minutos.
+            </div>
+        </div>
+
+        <div class="chat-input">
+            <input type="text" id="message-input" placeholder="Escribe tu mensaje..." autocomplete="off">
+            <button onclick="sendMessage()">Enviar</button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- LÓGICA JAVASCRIPT ---
+
+        // Configuración de la duración (20 minutos en milisegundos)
+        const DURATION_MS = 20 * 60 * 1000;
+        let endTime;
+        let userNumber;
+        const chatBox = document.getElementById('chat-box');
+        const messageInput = document.getElementById('message-input');
+        
+        // --- 1. ASIGNAR NÚMERO DE USUARIO POR LLEGADA ---
+        function initializeUser() {
+            // Simulación de número de llegada: usamos un número aleatorio grande como ID temporal
+            // En un entorno real con servidor, este ID sería asignado por el servidor.
+            userNumber = localStorage.getItem('chatUserNumber');
+            if (!userNumber) {
+                userNumber = Math.floor(Math.random() * 1000) + 1; // Número entre 1 y 1000
+                localStorage.setItem('chatUserNumber', userNumber);
+            }
+            document.getElementById('user-number').textContent = userNumber;
+        }
+
+        // --- 2. GESTIÓN DEL TEMPORIZADOR Y AUTODESTRUCCIÓN ---
+        function initializeTimer() {
+            // El tiempo de finalización es cuando el usuario inicia la sesión
+            endTime = Date.now() + DURATION_MS;
+
+            const timerInterval = setInterval(() => {
+                const now = Date.now();
+                const timeLeft = endTime - now;
+                const timeRemainingElement = document.getElementById('time-remaining');
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    timeRemainingElement.textContent = '00:00';
+                    alert('¡El chat ha expirado y la conversación se ha borrado!');
+                    // Limpiar la simulación de persistencia local y recargar la página
+                    localStorage.removeItem('chatMessages');
+                    localStorage.removeItem('chatUserNumber');
+                    document.body.innerHTML = '<h1>El chat ha expirado.</h1><p>Por favor, recarga la página para empezar una nueva sesión.</p>';
+                    return;
+                }
+
+                // Formatear el tiempo a MM:SS
+                const minutes = Math.floor(timeLeft / 60000);
+                const seconds = Math.floor((timeLeft % 60000) / 1000);
+                
+                timeRemainingElement.textContent = 
+                    `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                
+            }, 1000);
+        }
+        
+        // --- 3. LÓGICA DE MENSAJES (SIMULADA) ---
+        
+        // Función para agregar un mensaje al DOM
+        function appendMessage(sender, text, isCurrentUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message ' + (isCurrentUser ? 'user-message' : 'other-message');
+            
+            const senderSpan = document.createElement('span');
+            senderSpan.className = 'sender-id';
+            senderSpan.textContent = `Usuario #${sender}`;
+            
+            messageDiv.appendChild(senderSpan);
+            messageDiv.appendChild(document.createTextNode(text));
+            chatBox.appendChild(messageDiv);
+            
+            // Desplazar hacia abajo para ver el último mensaje
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+        
+        // Función para enviar (simulado)
+        function sendMessage() {
+            const text = messageInput.value.trim();
+            if (text === '') return;
+
+            // Simular el envío: agregar al DOM y "limpiar" el input
+            appendMessage(userNumber, text, true);
+            messageInput.value = '';
+            
+            // En un sistema real con servidor:
+            // 1. El mensaje se enviaría a una base de datos temporal o memoria de servidor.
+            // 2. Todos los usuarios conectados recibirían el mensaje a través de WebSockets.
+            
+            // *** NOTA IMPORTANTE: Simulación de no-persistencia ***
+            // Aunque este ejemplo guarda los mensajes temporalmente en el navegador (local storage)
+            // para que los veas al recargar, la idea es que el servidor los borraría
+            // después de 20 minutos. **NO** estás implementando un backend aquí.
+            saveMessageLocally(userNumber, text);
+        }
+        
+        // Función para simular guardar un mensaje (SOLO para ver el flujo en una página estática)
+        function saveMessageLocally(sender, text) {
+             let messages = JSON.parse(localStorage.getItem('chatMessages') || '[]');
+             messages.push({ sender: sender, text: text, timestamp: Date.now() });
+             localStorage.setItem('chatMessages', JSON.stringify(messages));
+        }
+        
+        // Función para cargar mensajes (SOLO para simulación)
+        function loadMessages() {
+            let messages = JSON.parse(localStorage.getItem('chatMessages') || '[]');
+            messages.forEach(msg => {
+                // No mostrar mensajes de 'Sistema' que ya están en el HTML.
+                if (msg.sender !== 'Sistema') { 
+                    const isCurrentUser = (msg.sender === userNumber);
+                    appendMessage(msg.sender, msg.text, isCurrentUser);
+                }
+            });
+        }
+        
+        // --- INICIALIZACIÓN ---
+        
+        // Permite enviar con la tecla Enter
+        messageInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // Ejecutar las funciones al cargar la página
+        window.onload = function() {
+            initializeUser();
+            initializeTimer();
+            loadMessages(); // Cargar mensajes simulados (si los hay)
+        };
+        
+        // --- LÓGICA JAVASCRIPT FIN ---
+    </script>
+</body>
+</html>
